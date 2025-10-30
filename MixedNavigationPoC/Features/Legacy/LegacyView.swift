@@ -1,27 +1,40 @@
 //
-//  LegacyFeature.swift
+//  LegacyView.swift
 //  MixedNavigationPoC
 //
-//  Created by George Kaimakas on 29/10/25.
+//  Created by Arnaud Dorgans on 30/10/2025.
 //
 
 import Combine
 import Foundation
 import SwiftUI
+import ComposableArchitecture
 
-@MainActor
-final class LegacyFeature: ObservableObject {
-    @Published var id: UUID
+@Reducer
+struct LegacyFeature {
+    @ObservableState
+    struct State: Equatable {
+        let uuid: UUID
+    }
     
-    init(id: UUID = UUID()) {
-        self.id = id
+    enum Action {
+        case routing(Routing)
+        
+        enum Routing {
+            case routeToComposable(id: UUID)
+            case routeToLegacy(id: UUID)
+        }
     }
 }
 
-struct LegacyFeatureView: View {
-    @Environment(\.mixedNavigationStackBridge) var navigationBridge
+struct LegacyView: View {
+    @StateObject var viewModel: LegacyViewModel
+    let store: StoreOf<LegacyFeature>
     
-    @ObservedObject private var viewModel: LegacyFeature
+    init(store: StoreOf<LegacyFeature>) {
+        self._viewModel = .init(wrappedValue: .init(id: store.uuid))
+        self.store = store
+    }
     
     var body: some View {
         VStack {
@@ -34,7 +47,7 @@ struct LegacyFeatureView: View {
         .safeAreaInset(edge: .bottom) {
             VStack {
                 Button {
-                    navigationBridge(.push(.composableFeature(id: UUID())))
+                    store.send(.routing(.routeToComposable(id: UUID())))
                 } label: {
                     Text("Show TCA Feature")
                         .frame(maxWidth: .infinity)
@@ -42,7 +55,7 @@ struct LegacyFeatureView: View {
                 .buttonStyle(.borderedProminent)
                 
                 Button {
-                    navigationBridge(.push(.legacyFeature(id: UUID())))
+                    store.send(.routing(.routeToLegacy(id: UUID())))
                 } label: {
                     Text("Show Legacy Feature")
                         .frame(maxWidth: .infinity)
@@ -51,11 +64,5 @@ struct LegacyFeatureView: View {
             }
             .padding()
         }
-    }
-    
-    init(
-        _ viewModel: LegacyFeature
-    ) {
-        self._viewModel = .init(wrappedValue: viewModel)
     }
 }
